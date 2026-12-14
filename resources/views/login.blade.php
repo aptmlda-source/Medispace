@@ -21,7 +21,6 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bg-brand-bg font-sans text-brand-muted antialiased">
-@php $role = old('role', 'admin'); @endphp
 
 <div class="grid min-h-screen gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_1fr]">
 
@@ -92,21 +91,6 @@
 
 <script>
     lucide.createIcons();
-
-    // Ganti tab peran + isi input hidden
-    const tabs = document.querySelectorAll('#tab-role button');
-    const inputRole = document.getElementById('role');
-
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            inputRole.value = tab.dataset.role;
-            tabs.forEach(t => {
-                t.classList.toggle('bg-brand', t === tab);
-                t.classList.toggle('text-white', t === tab);
-                t.classList.toggle('text-brand', t !== tab);
-            });
-        });
-    });
 </script>
 </body>
 </html>

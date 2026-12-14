@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="mb-6">
-    <a href="{{ route('obat_masuk.index') }}" class="text-xs font-medium text-brand">&larr; Kembali ke Obat Masuk</a>
+    <a href="{{ route('obat.index') }}" class="text-xs font-medium text-brand">&larr; Kembali ke Data Obat</a>
     <h1 class="mt-2 text-2xl font-bold text-brand">Edit Obat Masuk</h1>
 </div>
 

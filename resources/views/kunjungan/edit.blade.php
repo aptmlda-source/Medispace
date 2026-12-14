@@ -24,7 +24,8 @@
 
         <div>
             <label for="id_petugas" class="block text-xs font-medium text-brand">Petugas UKS</label>
-            <select id="id_petugas" name="id_petugas" required class="mt-2 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-3 text-sm outline-none focus:border-brand">
+            <select id="id_petugas" name="id_petugas" class="mt-2 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-3 text-sm outline-none focus:border-brand">
+                <option value="">-- Belum ditangani / Pilih Petugas --</option>
                 @foreach ($petugas as $item)
                     <option value="{{ $item->id_petugas }}" @selected(old('id_petugas', $kunjungan->id_petugas) == $item->id_petugas)>{{ $item->nama_petugas }}</option>
                 @endforeach

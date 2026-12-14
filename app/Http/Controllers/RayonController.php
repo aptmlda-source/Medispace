@@ -54,6 +54,12 @@ class RayonController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $rayon = Rayon::findOrFail($id);
+
+        if ($rayon->siswa()->exists()) {
+            return redirect()->route('rayon.index')
+                ->withErrors(['error' => 'Rayon tidak dapat dihapus karena masih memiliki data siswa.']);
+        }
+
         $rayon->delete();
 
         return redirect()->route('rayon.index')

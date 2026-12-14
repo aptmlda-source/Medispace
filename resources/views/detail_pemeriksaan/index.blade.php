@@ -45,7 +45,7 @@
                         <td class="py-3 px-3 text-right">
                             <div class="inline-flex items-center gap-2">
                                 <a href="{{ route('detail_pemeriksaan.show', $item->id_detail) }}" class="rounded-full bg-brand px-3.5 py-1.5 text-xs font-medium text-white">Detail</a>
-                                <a href="{{ route('detail_pemeriksaan.edit', $item->id_detail) }}" class="rounded-full bg-brand-mint px-3.5 py-1.5 text-xs font-medium text-brand">Edit</a>
+                                <a href="{{ route('detail_pemeriksaan.edit', $item->id_detail) }}" class="rounded-full bg-brand-mint px-3.5 py-1.5 text-xs font-medium text-brand">Beri Obat</a>
                                 <form action="{{ route('detail_pemeriksaan.destroy', $item->id_detail) }}" method="POST" onsubmit="return confirm('Hapus data pemeriksaan ini?')">
                                     @csrf
                                     @method('DELETE')

@@ -2,10 +2,15 @@
 @section('title', 'Ruang Siswa')
 
 @section('content')
-<div class="mb-6">
-    <p class="text-xs text-brand-muted">Dashboard</p>
-    <h1 class="mt-1 text-4xl font-medium tracking-tight text-brand">Ruang sehatmu</h1>
-    <p class="mt-1 text-sm">Satu ruang untuk kesehatan dan kebiasaan baikmu.</p>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="text-xs text-brand-muted">Dashboard</p>
+        <h1 class="mt-1 text-4xl font-medium tracking-tight text-brand">Ruang sehatmu</h1>
+        <p class="mt-1 text-sm">Satu ruang untuk kesehatan dan kebiasaan baikmu.</p>
+    </div>
+    <a href="{{ route('ruang_siswa.riwayat') }}#form-kunjungan" class="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800">
+        <i data-lucide="plus" class="h-4 w-4"></i> Daftar Kunjungan
+    </a>
 </div>
 
 {{-- GREETING BANNER SISWA --}}

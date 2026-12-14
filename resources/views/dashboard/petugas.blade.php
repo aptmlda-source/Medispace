@@ -7,9 +7,6 @@
         <h1 class="text-4xl font-medium tracking-tight text-brand">Dashboard Petugas</h1>
         <p class="mt-1 text-sm">Ruang kerja UKS harian untuk perawatan siswa, pemeriksaan, dan persediaan obat.</p>
     </div>
-    <a href="{{ route('kunjungan.create') }}" class="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white">
-        + Catat kunjungan
-    </a>
 </div>
 
 {{-- GREETING BANNER --}}

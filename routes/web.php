@@ -23,10 +23,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PageController::class, 'home'])->name('home');
 
 // autentikasi
-Route::get('/masuk', [UserController::class, 'showLogin'])->name('login');
-Route::post('/masuk', [UserController::class, 'login'])->name('login.proses');
-Route::get('/register', [UserController::class, 'showRegister'])->name('register');
-Route::post('/register', [UserController::class, 'register'])->name('register.proses');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/masuk', [UserController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [UserController::class, 'login'])->name('login.proses');
+    Route::get('/register', [UserController::class, 'showRegister'])->name('register');
+    Route::post('/register', [UserController::class, 'register'])->name('register.proses');
+});
 Route::post('/keluar', [UserController::class, 'logout'])->middleware('auth')->name('logout');
 
 // setelah login
@@ -38,6 +40,7 @@ Route::middleware('auth')->group(function (): void {
     // Ruang Siswa
     Route::middleware('role:siswa')->prefix('ruang-siswa')->name('ruang_siswa.')->group(function (): void {
         Route::get('/riwayat', [SiswaPortalController::class, 'riwayat'])->name('riwayat');
+        Route::post('/kunjungan', [SiswaPortalController::class, 'storeKunjungan'])->name('kunjungan.store');
         Route::get('/bmi', [SiswaPortalController::class, 'bmi'])->name('bmi');
         Route::get('/pola-makan', [SiswaPortalController::class, 'makan'])->name('makan');
     });
@@ -47,11 +50,10 @@ Route::middleware('auth')->group(function (): void {
 
         Route::resource('kategori_obat', KategoriObatController::class)->except(['show']);
         Route::resource('obat', ObatController::class)->except(['show']);
-        Route::get('/kunjungan/cari-siswa', [KunjunganController::class, 'cariSiswa'])->name('kunjungan.cari_siswa');
-        Route::resource('kunjungan', KunjunganController::class);
+        Route::resource('kunjungan', KunjunganController::class)->except(['create', 'store'])->whereNumber('kunjungan');
         Route::resource('detail_pemeriksaan', DetailPemeriksaanController::class);
-        Route::resource('obat_masuk', ObatMasukController::class)->except(['show']);
-        Route::resource('obat_diberikan', ObatDiberikanController::class)->except(['show']);
+        Route::resource('obat_masuk', ObatMasukController::class)->only(['store', 'edit', 'update', 'destroy'])->whereNumber('obat_masuk');
+        Route::resource('obat_diberikan', ObatDiberikanController::class)->only(['store', 'destroy'])->whereNumber('obat_diberikan');
 
         // Laporan & Export PDF / Excel
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');

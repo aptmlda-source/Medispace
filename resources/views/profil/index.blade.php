@@ -93,7 +93,20 @@ $identityLabel = $user->petugas
 
             <div class="border-t border-brand/10 pt-6">
                 <h2 class="text-xl font-medium text-brand">Pengaturan Password</h2>
-                <p class="mt-1 text-xs text-brand-muted sm:text-sm">Kosongkan kedua kolom jika tidak ingin mengganti password.</p>
+                <p class="mt-1 text-xs text-brand-muted sm:text-sm">Kosongkan seluruh kolom password jika tidak ingin mengganti password. Password lama wajib diisi untuk mengganti password.</p>
+            </div>
+
+            <div>
+                <label for="input-current-password" class="block text-xs font-medium text-brand">Password Lama</label>
+                <input id="input-current-password"
+                    type="password"
+                    name="current_password"
+                    autocomplete="current-password"
+                    placeholder="Masukkan password saat ini"
+                    class="mt-2 w-full rounded-xl border border-brand/10 bg-brand-bg px-4 py-3 text-sm text-brand-muted outline-none transition focus:border-brand focus:bg-white focus:text-brand">
+                @error('current_password')
+                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -106,10 +119,13 @@ $identityLabel = $user->petugas
                         autocomplete="new-password"
                         placeholder="Minimal 8 karakter"
                         class="mt-2 w-full rounded-xl border border-brand/10 bg-brand-bg px-4 py-3 text-sm text-brand-muted outline-none transition focus:border-brand focus:bg-white focus:text-brand">
+                    @error('password')
+                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>
-                    <label for="input-password-confirmation" class="block text-xs font-medium text-brand">Konfirmasi Password</label>
+                    <label for="input-password-confirmation" class="block text-xs font-medium text-brand">Konfirmasi Password Baru</label>
                     <input id="input-password-confirmation"
                         type="password"
                         name="password_confirmation"
@@ -117,6 +133,9 @@ $identityLabel = $user->petugas
                         autocomplete="new-password"
                         placeholder="Ulangi password baru"
                         class="mt-2 w-full rounded-xl border border-brand/10 bg-brand-bg px-4 py-3 text-sm text-brand-muted outline-none transition focus:border-brand focus:bg-white focus:text-brand">
+                    @error('password_confirmation')
+                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 

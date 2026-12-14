@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -27,6 +29,16 @@ class UserController extends Controller
             'role.in' => 'Peran tidak valid.',
         ]);
 
+        $throttleKey = Str::transliterate(Str::lower($request->string('username')->toString())).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors(['username' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik."])
+                ->withInput($request->only('username', 'role'));
+        }
+
         $user = User::query()
             ->where(function ($query) use ($request): void {
                 $query->where('username', $request->username)
@@ -41,11 +53,14 @@ class UserController extends Controller
         ];
 
         if ($user && Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
             $request->session()->put('last_login_at', now()->toIso8601String());
 
             return redirect()->intended('/dashboard');
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         return back()
             ->withErrors(['username' => 'Username, kata sandi, atau peran tidak sesuai.'])

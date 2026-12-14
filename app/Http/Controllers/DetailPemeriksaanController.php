@@ -7,7 +7,9 @@ use App\Models\Kunjungan;
 use App\Models\Obat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DetailPemeriksaanController extends Controller
@@ -31,7 +33,11 @@ class DetailPemeriksaanController extends Controller
 
     public function create(Request $request): View
     {
-        $kunjungan = Kunjungan::select(['id_kunjungan', 'id_siswa', 'tanggal_kunjungan'])->with('siswa')->orderByDesc('tanggal_kunjungan')->get();
+        $kunjungan = Kunjungan::select(['id_kunjungan', 'id_siswa', 'tanggal_kunjungan'])
+            ->with('siswa')
+            ->whereDoesntHave('detailPemeriksaan')
+            ->orderByDesc('tanggal_kunjungan')
+            ->get();
         $selectedKunjunganId = $request->input('id_kunjungan');
 
         return view('detail_pemeriksaan.create', compact('kunjungan', 'selectedKunjunganId'));
@@ -40,17 +46,31 @@ class DetailPemeriksaanController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'id_kunjungan' => ['required', 'exists:kunjungan,id_kunjungan'], 'suhu_tubuh' => ['required', 'numeric', 'between:30,45'],
-            'tekanan_darah' => ['required', 'string', 'max:50'], 'kondisi_siswa' => ['required', 'string'],
-            'tindakan' => ['required', 'string'], 'catatan' => ['nullable', 'string'],
+            'id_kunjungan' => ['required', 'exists:kunjungan,id_kunjungan', Rule::unique('detail_pemeriksaan', 'id_kunjungan')],
+            'suhu_tubuh' => ['required', 'numeric', 'between:30,45'],
+            'tekanan_darah' => ['required', 'string', 'max:50'],
+            'kondisi_siswa' => ['required', 'string'],
+            'tindakan' => ['required', 'string'],
+            'catatan' => ['nullable', 'string'],
         ], [
-            'id_kunjungan.required' => 'Kunjungan wajib dipilih.', 'suhu_tubuh.required' => 'Suhu tubuh wajib diisi.',
-            'suhu_tubuh.between' => 'Suhu tubuh harus di antara 30 hingga 45 derajat.', 'tekanan_darah.required' => 'Tekanan darah wajib diisi.',
-            'kondisi_siswa.required' => 'Kondisi siswa wajib diisi.', 'tindakan.required' => 'Tindakan wajib diisi.',
+            'id_kunjungan.required' => 'Kunjungan wajib dipilih.',
+            'id_kunjungan.unique' => 'Kunjungan ini sudah memiliki data pemeriksaan.',
+            'suhu_tubuh.required' => 'Suhu tubuh wajib diisi.',
+            'suhu_tubuh.between' => 'Suhu tubuh harus di antara 30 hingga 45 derajat.',
+            'tekanan_darah.required' => 'Tekanan darah wajib diisi.',
+            'kondisi_siswa.required' => 'Kondisi siswa wajib diisi.',
+            'tindakan.required' => 'Tindakan wajib diisi.',
         ]);
 
         DB::transaction(function () use ($validated): void {
             DetailPemeriksaan::create($validated);
+
+            $petugasId = Auth::user()?->petugas?->id_petugas;
+            if ($petugasId !== null) {
+                Kunjungan::where('id_kunjungan', $validated['id_kunjungan'])
+                    ->whereNull('id_petugas')
+                    ->update(['id_petugas' => $petugasId]);
+            }
         });
 
         if ($request->input('redirect_to') === 'kunjungan') {
@@ -88,13 +108,20 @@ class DetailPemeriksaanController extends Controller
     {
         $pemeriksaan = DetailPemeriksaan::findOrFail($id);
         $pemeriksaan->update($request->validate([
-            'id_kunjungan' => ['required', 'exists:kunjungan,id_kunjungan'], 'suhu_tubuh' => ['required', 'numeric', 'between:30,45'],
-            'tekanan_darah' => ['required', 'string', 'max:50'], 'kondisi_siswa' => ['required', 'string'],
-            'tindakan' => ['required', 'string'], 'catatan' => ['nullable', 'string'],
+            'id_kunjungan' => ['required', 'exists:kunjungan,id_kunjungan', Rule::unique('detail_pemeriksaan', 'id_kunjungan')->ignore($pemeriksaan->id_detail, 'id_detail')],
+            'suhu_tubuh' => ['required', 'numeric', 'between:30,45'],
+            'tekanan_darah' => ['required', 'string', 'max:50'],
+            'kondisi_siswa' => ['required', 'string'],
+            'tindakan' => ['required', 'string'],
+            'catatan' => ['nullable', 'string'],
         ], [
-            'id_kunjungan.required' => 'Kunjungan wajib dipilih.', 'suhu_tubuh.required' => 'Suhu tubuh wajib diisi.',
-            'suhu_tubuh.between' => 'Suhu tubuh harus di antara 30 hingga 45 derajat.', 'tekanan_darah.required' => 'Tekanan darah wajib diisi.',
-            'kondisi_siswa.required' => 'Kondisi siswa wajib diisi.', 'tindakan.required' => 'Tindakan wajib diisi.',
+            'id_kunjungan.required' => 'Kunjungan wajib dipilih.',
+            'id_kunjungan.unique' => 'Kunjungan ini sudah memiliki data pemeriksaan.',
+            'suhu_tubuh.required' => 'Suhu tubuh wajib diisi.',
+            'suhu_tubuh.between' => 'Suhu tubuh harus di antara 30 hingga 45 derajat.',
+            'tekanan_darah.required' => 'Tekanan darah wajib diisi.',
+            'kondisi_siswa.required' => 'Kondisi siswa wajib diisi.',
+            'tindakan.required' => 'Tindakan wajib diisi.',
         ]));
 
         return redirect()->route('detail_pemeriksaan.index')

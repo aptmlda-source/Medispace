@@ -71,7 +71,7 @@
                     </li>
                     <li>
                         <a href="{{ route('ruang_siswa.riwayat') }}" class="{{ $navLink(request()->routeIs('ruang_siswa.riwayat')) }}">
-                            <i data-lucide="heart" class="h-4 w-4"></i> Riwayat Kunjungan
+                            <i data-lucide="heart" class="h-4 w-4"></i> Daftar Kunjungan
                         </a>
                     </li>
                     <li>
@@ -167,23 +167,13 @@
                     <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-brand-muted/60">Persediaan</p>
                     <ul class="mt-2 space-y-1">
                         <li>
-                            <a href="{{ route('obat.index') }}" class="{{ $navLink(request()->routeIs('obat.*')) }}">
+                            <a href="{{ route('obat.index') }}" class="{{ $navLink(request()->routeIs('obat.*') || request()->routeIs('obat_masuk.*')) }}">
                                 <i data-lucide="pill" class="h-4 w-4"></i> Data Obat
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('kategori_obat.index') }}" class="{{ $navLink(request()->routeIs('kategori_obat.*')) }}">
                                 <i data-lucide="package" class="h-4 w-4"></i> Kategori Obat
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('obat_masuk.index') }}" class="{{ $navLink(request()->routeIs('obat_masuk.*')) }}">
-                                <i data-lucide="download" class="h-4 w-4"></i> Obat Masuk
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('obat_diberikan.index') }}" class="{{ $navLink(request()->routeIs('obat_diberikan.*')) }}">
-                                <i data-lucide="upload" class="h-4 w-4"></i> Obat Diberikan
                             </a>
                         </li>
                         <li>
@@ -219,9 +209,6 @@
     <div class="flex flex-1 flex-col">
         {{-- TOPBAR --}}
         <header class="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-2 sm:px-8">
-            @if ($role === 'siswa')
-            @endif
-
             <div class="ml-auto flex items-center gap-4 text-xs">
                 <a href="{{ route('profil.index') }}" class="flex items-center gap-2 rounded-full bg-white px-4 py-2 ring-1 ring-brand/10">
                     <span class="font-medium text-brand">{{ $currentUser->name }}</span>
@@ -264,6 +251,7 @@
                     lengthMenu: 'Tampilkan _MENU_ data',
                     info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
                     infoEmpty: 'Belum ada data',
+                    emptyTable: 'Belum ada data.',
                     zeroRecords: 'Data tidak ditemukan',
                     paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 }

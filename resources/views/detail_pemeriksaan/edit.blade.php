@@ -71,8 +71,8 @@
                 <input type="number" min="1" id="jumlah" name="jumlah" value="{{ old('jumlah', 1) }}" required class="mt-1.5 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-2.5 text-sm outline-none focus:border-brand">
             </div>
             <div>
-                <label for="aturan_pemberian" class="block text-xs font-medium text-brand">Aturan Pemberian <span class="font-normal text-brand-muted">(opsional)</span></label>
-                <input type="text" id="aturan_pemberian" name="aturan_pemberian" value="{{ old('aturan_pemberian') }}" placeholder="Contoh: 3x1 sesudah makan" class="mt-1.5 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-2.5 text-sm outline-none focus:border-brand">
+                <label for="aturan_pemberian" class="block text-xs font-medium text-brand">Aturan Pemberian</label>
+                <input type="text" id="aturan_pemberian" name="aturan_pemberian" value="{{ old('aturan_pemberian') }}" placeholder="Contoh: 3x1 sesudah makan" required class="mt-1.5 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-2.5 text-sm outline-none focus:border-brand">
             </div>
         </div>
         <button type="submit" class="rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white">Simpan Obat &amp; Kurangi Stok</button>

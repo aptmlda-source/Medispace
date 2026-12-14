@@ -56,6 +56,12 @@ class KelasController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $kelas = Kelas::findOrFail($id);
+
+        if ($kelas->siswa()->exists()) {
+            return redirect()->route('kelas.index')
+                ->withErrors(['error' => 'Kelas tidak dapat dihapus karena masih memiliki data siswa.']);
+        }
+
         $kelas->delete();
 
         return redirect()->route('kelas.index')

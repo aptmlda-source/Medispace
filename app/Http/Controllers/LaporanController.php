@@ -3,52 +3,149 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kunjungan;
+use App\Models\LaporanKunjungan;
 use App\Models\Obat;
 use App\Models\ObatDiberikan;
 use App\Models\ObatMasuk;
 use App\Models\Rayon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class LaporanController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = in_array($request->input('tab'), ['kunjungan', 'obat', 'pemberian'], true)
-            ? $request->input('tab')
-            : 'kunjungan';
-        $periode = in_array($request->input('periode'), ['semua', 'bulan_ini', '30_hari', '7_hari'], true)
-            ? $request->input('periode')
-            : 'semua';
+        // ngambil pilihan tab dan periode dari URL. kalo ga sesuai, pakai nilai awal
+        $tab = $request->input('tab', 'kunjungan');
+        if (! in_array($tab, ['kunjungan', 'obat', 'pemberian'], true)) {
+            $tab = 'kunjungan';
+        }
+
+        $periode = $request->input('periode', 'semua');
+        if (! in_array($periode, ['semua', 'bulan_ini', '30_hari', '7_hari'], true)) {
+            $periode = 'semua';
+        }
+
         $rayonId = $request->input('id_rayon');
 
+        // ngambil daftar rayon buat pilihan filter dan tabel rekap.
         $rayons = Rayon::withCount('siswa')->orderBy('nama_rayon')->get();
 
-        // Filter kunjungan sesuai periode dan rayon
-        $kunjunganQuery = Kunjungan::select(['id_kunjungan', 'id_siswa', 'tanggal_kunjungan'])->with(['siswa.kelas', 'siswa.rayon', 'daftarObat'])
-            ->when($periode === 'bulan_ini', fn ($query) => $query->whereMonth('tanggal_kunjungan', now()->month)->whereYear('tanggal_kunjungan', now()->year))
-            ->when($periode === '30_hari', fn ($query) => $query->whereDate('tanggal_kunjungan', '>=', now()->subDays(30)->toDateString()))
-            ->when($periode === '7_hari', fn ($query) => $query->whereDate('tanggal_kunjungan', '>=', now()->subDays(7)->toDateString()))
-            ->when($rayonId, fn ($query) => $query->whereHas('siswa', fn ($siswaQuery) => $siswaQuery->where('id_rayon', $rayonId)));
+        // Siapkan data kunjungan, lalu tambahkan filter sesuai pilihan pengguna.
+        $kunjunganQuery = Kunjungan::select([
+            'id_kunjungan',
+            'id_siswa',
+            'tanggal_kunjungan',
+        ])->with(['siswa.kelas', 'siswa.rayon', 'daftarObat']);
+
+        if ($periode === 'bulan_ini') {
+            $kunjunganQuery->whereMonth('tanggal_kunjungan', now()->month)
+                ->whereYear('tanggal_kunjungan', now()->year);
+        } elseif ($periode === '30_hari') {
+            $kunjunganQuery->whereDate('tanggal_kunjungan', '>=', now()->subDays(30)->toDateString());
+        } elseif ($periode === '7_hari') {
+            $kunjunganQuery->whereDate('tanggal_kunjungan', '>=', now()->subDays(7)->toDateString());
+        }
+
+        if ($rayonId) {
+            $kunjunganQuery->whereHas('siswa', function ($query) use ($rayonId) {
+                $query->where('id_rayon', $rayonId);
+            });
+        }
 
         $kunjungans = $kunjunganQuery->get();
+
+        // Hitung jumlah kunjungan dan jumlah siswa yang pernah dilayani.
         $totalKunjungan = $kunjungans->count();
-        $siswaTerlayani = $kunjungans->pluck('id_siswa')->unique()->count();
+        $daftarIdSiswa = [];
+        $daftarIdKunjungan = [];
 
-        $kunjunganIds = $kunjungans->pluck('id_kunjungan');
-        $obatDiberikanQuery = ObatDiberikan::with(['kunjungan' => fn ($query) => $query->select(['id_kunjungan', 'id_siswa', 'id_petugas', 'tanggal_kunjungan', 'waktu_kunjungan', 'keluhan']), 'kunjungan.siswa.kelas', 'kunjungan.siswa.rayon', 'obat'])
-            ->whereIn('id_kunjungan', $kunjunganIds);
-        $daftarPemberian = $obatDiberikanQuery->orderByDesc('id_obat_diberikan')->get();
-        $unitObatDiberikan = $daftarPemberian->sum('jumlah');
+        foreach ($kunjungans as $kunjungan) {
+            $daftarIdSiswa[] = $kunjungan->id_siswa;
+            $daftarIdKunjungan[] = $kunjungan->id_kunjungan;
+        }
+
+        $siswaTerlayani = count(array_unique($daftarIdSiswa));
+
+        // Simpan snapshot rekap kunjungan untuk rentang periode yang dipilih.
+        $tanggalSelesai = now()->toDateString();
+        if ($periode === 'bulan_ini') {
+            $tanggalMulai = now()->startOfMonth()->toDateString();
+        } elseif ($periode === '30_hari') {
+            $tanggalMulai = now()->subDays(30)->toDateString();
+        } elseif ($periode === '7_hari') {
+            $tanggalMulai = now()->subDays(7)->toDateString();
+        } else {
+            $tanggalMulai = Kunjungan::min('tanggal_kunjungan') ?? $tanggalSelesai;
+        }
+
+        $kunjunganPeriode = Kunjungan::whereDate('tanggal_kunjungan', '>=', $tanggalMulai)
+            ->whereDate('tanggal_kunjungan', '<=', $tanggalSelesai)
+            ->get(['id_siswa', 'status_obat']);
+        $laporanKunjungan = LaporanKunjungan::updateOrCreate(
+            [
+                'id_petugas' => Auth::user()?->petugas?->id_petugas,
+                'periode_mulai' => $tanggalMulai,
+                'periode_selesai' => $tanggalSelesai,
+            ],
+            [
+                'total_kunjungan' => $kunjunganPeriode->count(),
+                'total_siswa_terlayani' => $kunjunganPeriode->pluck('id_siswa')->unique()->count(),
+                'total_diberi_obat' => $kunjunganPeriode->where('status_obat', 'diberi')->count(),
+                'total_tidak_diberi_obat' => $kunjunganPeriode->where('status_obat', 'tidak_diberi')->count(),
+            ]
+        );
+
+        if (! $rayonId) {
+            $totalKunjungan = $laporanKunjungan->total_kunjungan;
+            $siswaTerlayani = $laporanKunjungan->total_siswa_terlayani;
+        }
+
+        // Ambil daftar obat yang diberikan pada kunjungan di atas.
+        $daftarPemberian = ObatDiberikan::with([
+            'kunjungan' => function ($query) {
+                $query->select([
+                    'id_kunjungan',
+                    'id_siswa',
+                    'id_petugas',
+                    'tanggal_kunjungan',
+                    'waktu_kunjungan',
+                    'keluhan',
+                ]);
+            },
+            'kunjungan.siswa.kelas',
+            'kunjungan.siswa.rayon',
+            'obat',
+        ])
+            ->whereIn('id_kunjungan', $daftarIdKunjungan)
+            ->orderByDesc('id_obat_diberikan')
+            ->get();
+
+        $unitObatDiberikan = 0;
+        $daftarIdKunjunganDenganObat = [];
+
+        foreach ($daftarPemberian as $pemberian) {
+            $unitObatDiberikan += $pemberian->jumlah;
+            $daftarIdKunjunganDenganObat[] = $pemberian->id_kunjungan;
+        }
+
         $jumlahTransaksiObat = $daftarPemberian->count();
-        $kunjunganDenganObat = $daftarPemberian->pluck('id_kunjungan')->unique()->count();
+        $kunjunganDenganObat = count(array_unique($daftarIdKunjunganDenganObat));
 
+        // Siapkan teks periode yang ditampilkan pada laporan.
         $periodeBulanLabel = now()->startOfMonth()->format('d').'–'.now()->endOfMonth()->locale('id')->translatedFormat('d F Y');
         $periodeGrowthLabel = 'Seluruh kunjungan tercatat';
 
+        // Bandingkan jumlah kunjungan dengan periode sebelumnya.
         if ($periode !== 'semua') {
-            $prevQuery = Kunjungan::query()
-                ->when($rayonId, fn ($query) => $query->whereHas('siswa', fn ($siswaQuery) => $siswaQuery->where('id_rayon', $rayonId)));
+            $prevQuery = Kunjungan::query();
+
+            if ($rayonId) {
+                $prevQuery->whereHas('siswa', function ($query) use ($rayonId) {
+                    $query->where('id_rayon', $rayonId);
+                });
+            }
 
             if ($periode === 'bulan_ini') {
                 $prevMonth = now()->subMonth();
@@ -65,42 +162,62 @@ class LaporanController extends Controller
                 $prevLabel = 'periode lalu';
             }
 
-            $prevCount = $prevQuery->count();
-            if ($prevCount > 0) {
-                $diffPct = (int) round((($totalKunjungan - $prevCount) / $prevCount) * 100);
-                $periodeGrowthLabel = match (true) {
-                    $diffPct > 0 => "↑ {$diffPct}% dari {$prevLabel}",
-                    $diffPct < 0 => '↓ '.abs($diffPct)."% dari {$prevLabel}",
-                    default => "Sama dengan {$prevLabel}",
-                };
+            $jumlahPeriodeSebelumnya = $prevQuery->count();
+
+            if ($jumlahPeriodeSebelumnya > 0) {
+                $selisihPersen = (int) round((($totalKunjungan - $jumlahPeriodeSebelumnya) / $jumlahPeriodeSebelumnya) * 100);
+
+                if ($selisihPersen > 0) {
+                    $periodeGrowthLabel = "Naik {$selisihPersen}% dari {$prevLabel}";
+                } elseif ($selisihPersen < 0) {
+                    $periodeGrowthLabel = 'Turun '.abs($selisihPersen)."% dari {$prevLabel}";
+                } else {
+                    $periodeGrowthLabel = "Sama dengan {$prevLabel}";
+                }
+            } elseif ($periode === 'bulan_ini') {
+                $periodeGrowthLabel = 'Bulan '.now()->locale('id')->translatedFormat('F Y');
             } else {
-                $periodeGrowthLabel = $periode === 'bulan_ini'
-                    ? 'Bulan '.now()->locale('id')->translatedFormat('F Y')
-                    : 'Pada periode terpilih';
+                $periodeGrowthLabel = 'Pada periode terpilih';
             }
         }
 
-        // Rekap per rayon untuk tabel utama tab Kunjungan UKS
+        // Buat rekap jumlah kunjungan untuk setiap rayon.
+        $rekapRayon = [];
         $totalRayonCount = $rayons->count();
-        $rekapRayon = $rayons
-            ->when($rayonId, fn ($col) => $col->where('id_rayon', (int) $rayonId))
-            ->map(function (Rayon $rayon) use ($kunjungans): array {
-                $kunjunganRayon = $kunjungans->filter(
-                    fn (Kunjungan $kunjungan) => $kunjungan->siswa?->id_rayon === $rayon->id_rayon
-                );
 
-                return [
-                    'nama_rayon' => $rayon->nama_rayon,
-                    'jumlah_siswa' => $rayon->siswa_count,
-                    'total' => $kunjunganRayon->count(),
-                ];
-            })
-            ->values();
+        foreach ($rayons as $rayon) {
+            if ($rayonId && $rayon->id_rayon != $rayonId) {
+                continue;
+            }
 
-        // Data untuk tab Persediaan Obat
+            $jumlahKunjunganRayon = 0;
+
+            foreach ($kunjungans as $kunjungan) {
+                if ($kunjungan->siswa && $kunjungan->siswa->id_rayon == $rayon->id_rayon) {
+                    $jumlahKunjunganRayon++;
+                }
+            }
+
+            $rekapRayon[] = [
+                'nama_rayon' => $rayon->nama_rayon,
+                'jumlah_siswa' => $rayon->siswa_count,
+                'total' => $jumlahKunjunganRayon,
+            ];
+        }
+
+        // Hitung ringkasan persediaan obat.
         $obats = Obat::with('kategori')->orderBy('nama_obat')->get();
-        $totalStokObat = $obats->sum('stok_obat');
-        $obatMenipisCount = $obats->filter->isStokMenipis()->count();
+        $totalStokObat = 0;
+        $obatMenipisCount = 0;
+
+        foreach ($obats as $obat) {
+            $totalStokObat += $obat->stok_obat;
+
+            if ($obat->isStokMenipis()) {
+                $obatMenipisCount++;
+            }
+        }
+
         $obatMasukCount = ObatMasuk::sum('jumlah');
         $totalJenisObat = $obats->count();
 

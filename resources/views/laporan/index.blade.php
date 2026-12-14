@@ -152,7 +152,7 @@
         </div>
 
         <p class="mt-5 text-xs text-brand-muted">
-            Menampilkan {{ $rekapRayon->count() }} dari {{ $totalRayonCount }} rayon · Total seluruh rayon: {{ number_format($totalKunjungan, 0, ',', '.') }} kunjungan
+            Menampilkan {{ count($rekapRayon) }} dari {{ $totalRayonCount }} rayon · Total seluruh rayon: {{ number_format($totalKunjungan, 0, ',', '.') }} kunjungan
         </p>
     </section>
 @elseif ($tab === 'obat')

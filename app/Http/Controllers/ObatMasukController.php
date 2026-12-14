@@ -14,31 +14,6 @@ use RuntimeException;
 
 class ObatMasukController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $search = $request->string('search')->toString();
-        $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
-
-        $obatMasuk = ObatMasuk::with(['obat', 'petugas'])
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where('sumber_obat', 'like', "%{$search}%")
-                    ->orWhereHas('obat', fn ($obatQuery) => $obatQuery->where('nama_obat', 'like', "%{$search}%"));
-            })
-            ->orderBy('tanggal_masuk', $direction)
-            ->get();
-
-        return view('obat_masuk.index', compact('obatMasuk', 'search', 'direction'));
-    }
-
-    public function create(): View
-    {
-        $obat = Obat::orderBy('nama_obat')->get();
-        $petugas = Petugas::orderBy('nama_petugas')->get();
-        $petugasAktif = Auth::user()?->petugas;
-
-        return view('obat_masuk.create', compact('obat', 'petugas', 'petugasAktif'));
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -65,7 +40,7 @@ class ObatMasukController extends Controller
             $obat->increment('stok_obat', $data['jumlah']);
         });
 
-        return redirect()->route('obat_masuk.index')
+        return redirect()->route('obat.index')
             ->with('success', 'Obat masuk berhasil dicatat dan stok diperbarui');
     }
 
@@ -109,7 +84,7 @@ class ObatMasukController extends Controller
             return back()->withErrors(['jumlah' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('obat_masuk.index')
+        return redirect()->route('obat.index')
             ->with('success', 'Data obat masuk berhasil diperbarui');
     }
 
@@ -130,7 +105,7 @@ class ObatMasukController extends Controller
             return back()->withErrors(['error' => $e->getMessage()]);
         }
 
-        return redirect()->route('obat_masuk.index')
+        return redirect()->route('obat.index')
             ->with('success', 'Data obat masuk berhasil dihapus');
     }
 }

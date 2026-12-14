@@ -4,28 +4,73 @@ namespace App\Http\Controllers;
 
 use App\Models\KategoriObat;
 use App\Models\Obat;
+use App\Models\ObatMasuk;
+use App\Models\Petugas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class ObatController extends Controller
 {
     public function index(Request $request): View
     {
-        $search = $request->string('search')->toString();
+        $search = trim($request->string('search')->toString());
         $sort = in_array($request->input('sort'), ['nama_obat', 'stok_obat', 'expired_date'], true)
             ? $request->input('sort')
             : 'nama_obat';
+        $kategoriId = $request->integer('id_kategori') ?: null;
+        $statusStok = in_array($request->input('status_stok'), ['menipis', 'aman'], true)
+            ? $request->input('status_stok')
+            : '';
+        $directionMasuk = $request->input('direction_masuk') === 'asc' ? 'asc' : 'desc';
 
-        $obat = Obat::with('kategori')
+        $obat = Obat::with([
+            'kategori',
+            'obatMasuk' => fn ($query) => $query
+                ->with('petugas')
+                ->orderBy('tanggal_masuk', $directionMasuk)
+                ->orderBy('id_obat_masuk', $directionMasuk),
+        ])
+            ->when($kategoriId, fn ($query) => $query->where('id_kategori', $kategoriId))
+            ->when($statusStok === 'menipis', fn ($query) => $query->whereColumn('stok_obat', '<=', 'stok_minimum'))
+            ->when($statusStok === 'aman', fn ($query) => $query->whereColumn('stok_obat', '>', 'stok_minimum'))
             ->when($search !== '', function ($query) use ($search): void {
-                $query->where('nama_obat', 'like', "%{$search}%")
-                    ->orWhereHas('kategori', fn ($kategoriQuery) => $kategoriQuery->where('nama_kategori', 'like', "%{$search}%"));
+                $query->where(function ($subQuery) use ($search): void {
+                    $subQuery->where('nama_obat', 'like', "%{$search}%")
+                        ->orWhereHas('kategori', fn ($kategoriQuery) => $kategoriQuery->where('nama_kategori', 'like', "%{$search}%"))
+                        ->orWhereHas('obatMasuk', fn ($masukQuery) => $masukQuery->where('sumber_obat', 'like', "%{$search}%"));
+                });
             })
             ->orderBy($sort, 'asc')
             ->get();
 
-        return view('obat.index', compact('obat', 'search', 'sort'));
+        $allObat = Obat::orderBy('nama_obat')->get();
+        $kategoris = KategoriObat::orderBy('nama_kategori')->get();
+        $petugas = Petugas::orderBy('nama_petugas')->get();
+        $petugasAktif = Auth::user()?->petugas;
+
+        $totalJenisObat = $allObat->count();
+        $totalStok = $allObat->sum('stok_obat');
+        $stokMenipisCount = $allObat->filter->isStokMenipis()->count();
+        $totalObatMasuk = ObatMasuk::sum('jumlah');
+
+        return view('obat.index', compact(
+            'obat',
+            'allObat',
+            'kategoris',
+            'petugas',
+            'petugasAktif',
+            'search',
+            'sort',
+            'kategoriId',
+            'statusStok',
+            'directionMasuk',
+            'totalJenisObat',
+            'totalStok',
+            'stokMenipisCount',
+            'totalObatMasuk'
+        ));
     }
 
     public function create(): View
@@ -35,6 +80,7 @@ class ObatController extends Controller
         return view('obat.create', compact('kategori'));
     }
 
+    // ngembaliin respons pengalihan halaman
     public function store(Request $request): RedirectResponse
     {
         Obat::create($request->validate([
@@ -79,6 +125,12 @@ class ObatController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $obat = Obat::findOrFail($id);
+
+        if ($obat->obatMasuk()->exists() || $obat->obatDiberikan()->exists()) {
+            return redirect()->route('obat.index')
+                ->withErrors(['error' => 'Data obat tidak dapat dihapus karena sudah memiliki riwayat obat masuk atau pemberian obat.']);
+        }
+
         $obat->delete();
 
         return redirect()->route('obat.index')

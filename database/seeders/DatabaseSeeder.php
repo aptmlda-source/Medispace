@@ -18,29 +18,22 @@ use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // 1. Akun Admin, Petugas, dan Siswa
         $adminUser = User::updateOrCreate(
             ['username' => 'admin'],
             [
                 'name' => 'Admin UKS',
-                'email' => 'admin@medispace.test',
-                'password' => Hash::make('password'),
+                'email' => 'admin@gmail.test',
+                'password' => Hash::make('admin123'),
                 'role' => 'admin',
             ]
         );
 
         $adminPetugas = Petugas::updateOrCreate(
-            ['username' => 'admin'],
+            ['user_id' => $adminUser->id],
             [
-                'user_id' => $adminUser->id,
                 'nama_petugas' => 'Admin UKS',
-                'password' => $adminUser->password,
-                'role' => 'admin',
             ]
         );
 
@@ -48,19 +41,16 @@ class DatabaseSeeder extends Seeder
             ['username' => 'petugas'],
             [
                 'name' => 'Petugas UKS',
-                'email' => 'petugas@medispace.test',
-                'password' => Hash::make('password'),
+                'email' => 'petugas@gmail.test',
+                'password' => Hash::make('petugas123'),
                 'role' => 'petugas',
             ]
         );
 
         $petugasUks = Petugas::updateOrCreate(
-            ['username' => 'petugas'],
+            ['user_id' => $petugasUser->id],
             [
-                'user_id' => $petugasUser->id,
                 'nama_petugas' => 'Petugas UKS',
-                'password' => $petugasUser->password,
-                'role' => 'petugas',
             ]
         );
 
@@ -68,23 +58,23 @@ class DatabaseSeeder extends Seeder
             ['username' => 'siswa'],
             [
                 'name' => 'Alya Putri',
-                'email' => 'siswa@medispace.test',
+                'email' => 'siswa@gmail.test',
                 'password' => Hash::make('password'),
                 'role' => 'siswa',
             ]
         );
 
-        // 2. Data Rayon
+        // data Rayon
         $rayon1 = Rayon::firstOrCreate(['nama_rayon' => 'Wikrama 1']);
         $rayon2 = Rayon::firstOrCreate(['nama_rayon' => 'Cibedug 1']);
         $rayon3 = Rayon::firstOrCreate(['nama_rayon' => 'Tajur 1']);
 
-        // 3. Data Kelas
+        // data Kelas
         $kelas1 = Kelas::firstOrCreate(['nama_kelas' => 'XI PPLG 1']);
         $kelas2 = Kelas::firstOrCreate(['nama_kelas' => 'XI TJKT 1']);
         $kelas3 = Kelas::firstOrCreate(['nama_kelas' => 'X DKV 1']);
 
-        // 4. Data Siswa
+        // data Siswa
         $siswa1 = Siswa::updateOrCreate(
             ['nis' => '12309001'],
             [
@@ -94,8 +84,6 @@ class DatabaseSeeder extends Seeder
                 'tanggal_lahir' => '2009-05-14',
                 'id_kelas' => $kelas1->id_kelas,
                 'id_rayon' => $rayon1->id_rayon,
-                'role' => 'siswa',
-                'password' => Hash::make('12309001'),
             ]
         );
 
@@ -107,8 +95,6 @@ class DatabaseSeeder extends Seeder
                 'tanggal_lahir' => '2009-08-22',
                 'id_kelas' => $kelas2->id_kelas,
                 'id_rayon' => $rayon2->id_rayon,
-                'role' => 'siswa',
-                'password' => Hash::make('12309002'),
             ]
         );
 
@@ -120,8 +106,6 @@ class DatabaseSeeder extends Seeder
                 'tanggal_lahir' => '2010-01-10',
                 'id_kelas' => $kelas3->id_kelas,
                 'id_rayon' => $rayon3->id_rayon,
-                'role' => 'siswa',
-                'password' => Hash::make('12309003'),
             ]
         );
 
@@ -223,7 +207,7 @@ class DatabaseSeeder extends Seeder
                 'keluhan' => 'Luka gores di lutut saat pelajaran olahraga.',
             ]);
 
-            // Pastikan stok Betadine tetap contoh stok menipis
+            // pastikan stok betadine tetap contoh stok menipis
             $betadine->refresh();
         }
     }

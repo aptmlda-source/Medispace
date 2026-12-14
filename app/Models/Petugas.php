@@ -3,13 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'nama_petugas', 'username', 'password', 'role'])]
-#[Hidden(['password'])]
+#[Fillable(['user_id', 'nama_petugas'])]
 class Petugas extends Model
 {
     protected $table = 'petugas';
@@ -29,5 +27,10 @@ class Petugas extends Model
     public function obatMasuk(): HasMany
     {
         return $this->hasMany(ObatMasuk::class, 'id_petugas');
+    }
+
+    public function laporanKunjungan(): HasMany
+    {
+        return $this->hasMany(LaporanKunjungan::class, 'id_petugas');
     }
 }

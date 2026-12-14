@@ -8,8 +8,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class PetugasController extends Controller
 {
@@ -18,9 +18,9 @@ class PetugasController extends Controller
         $search = $request->string('search')->toString();
         $direction = $request->input('direction') === 'desc' ? 'desc' : 'asc';
 
-        $petugas = Petugas::when($search !== '', function ($query) use ($search): void {
+        $petugas = Petugas::with('user')->when($search !== '', function ($query) use ($search): void {
             $query->where('nama_petugas', 'like', "%{$search}%")
-                ->orWhere('username', 'like', "%{$search}%")
+                ->orWhereHas('user', fn ($userQuery) => $userQuery->where('username', 'like', "%{$search}%"))
                 ->orWhereHas('user', fn ($userQuery) => $userQuery->where('email', 'like', "%{$search}%"));
         })
             ->orderBy('nama_petugas', $direction)
@@ -38,7 +38,7 @@ class PetugasController extends Controller
     {
         $validated = $request->validate([
             'nama_petugas' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('petugas', 'username'), Rule::unique('users', 'username')],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', Rule::in(['admin', 'petugas'])],
@@ -66,9 +66,6 @@ class PetugasController extends Controller
             Petugas::create([
                 'user_id' => $user->id,
                 'nama_petugas' => $validated['nama_petugas'],
-                'username' => $validated['username'],
-                'password' => $hashedPassword,
-                'role' => $validated['role'],
             ]);
         });
 
@@ -78,19 +75,22 @@ class PetugasController extends Controller
 
     public function edit(string $id): View
     {
-        $petugas = Petugas::findOrFail($id);
+        $petugas = Petugas::with('user')->findOrFail($id);
 
         return view('petugas.edit', compact('petugas'));
     }
 
     public function update(Request $request, string $id): RedirectResponse
     {
-        $petugas = Petugas::findOrFail($id);
+        $petugas = Petugas::with('user')->findOrFail($id);
+        $passwordRules = $petugas->user === null
+            ? ['required', 'string', 'min:8']
+            : ['nullable', 'string', 'min:8'];
         $validated = $request->validate([
             'nama_petugas' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('petugas', 'username')->ignore($petugas->id_petugas, 'id_petugas'), Rule::unique('users', 'username')->ignore($petugas->user_id)],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($petugas->user_id)],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($petugas->user_id)],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => $passwordRules,
             'role' => ['required', Rule::in(['admin', 'petugas'])],
         ], [
             'nama_petugas.required' => 'Nama petugas wajib diisi.',
@@ -100,11 +100,7 @@ class PetugasController extends Controller
         ]);
 
         DB::transaction(function () use ($petugas, $validated): void {
-            $dataPetugas = [
-                'nama_petugas' => $validated['nama_petugas'],
-                'username' => $validated['username'],
-                'role' => $validated['role'],
-            ];
+            $dataPetugas = ['nama_petugas' => $validated['nama_petugas']];
 
             $dataUser = [
                 'name' => $validated['nama_petugas'],
@@ -115,16 +111,13 @@ class PetugasController extends Controller
 
             if (! empty($validated['password'])) {
                 $hashedPassword = Hash::make($validated['password']);
-                $dataPetugas['password'] = $hashedPassword;
                 $dataUser['password'] = $hashedPassword;
             }
 
             if ($petugas->user) {
                 $petugas->user->update($dataUser);
             } else {
-                $user = User::create(array_merge($dataUser, [
-                    'password' => $dataUser['password'] ?? $petugas->password,
-                ]));
+                $user = User::create($dataUser);
                 $dataPetugas['user_id'] = $user->id;
             }
 

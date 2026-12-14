@@ -39,10 +39,10 @@
                     <tr class="border-b border-brand/5">
                         <td class="py-3 px-3">{{ $index + 1 }}</td>
                         <td class="py-3 px-3 font-medium text-brand">{{ $item->nama_petugas }}</td>
-                        <td class="py-3 px-3">{{ $item->username }}</td>
+                        <td class="py-3 px-3">{{ $item->user?->username ?? '-' }}</td>
                         <td class="py-3 px-3">{{ $item->user?->email ?? '-' }}</td>
                         <td class="py-3 px-3">
-                            <span class="rounded-full bg-brand-mint px-3 py-1 text-xs font-medium uppercase text-brand">{{ $item->role }}</span>
+                            <span class="rounded-full bg-brand-mint px-3 py-1 text-xs font-medium uppercase text-brand">{{ $item->user?->role ?? '-' }}</span>
                         </td>
                         <td class="py-3 px-3 text-right">
                             <div class="inline-flex items-center gap-2">

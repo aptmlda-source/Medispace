@@ -7,9 +7,8 @@ use App\Models\Rayon;
 use App\Models\Siswa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class SiswaController extends Controller
 {
@@ -29,9 +28,11 @@ class SiswaController extends Controller
             ->when($kelasId, fn ($query) => $query->where('id_kelas', $kelasId))
             ->when($rayonId, fn ($query) => $query->where('id_rayon', $rayonId))
             ->when($search !== '', function ($query) use ($search): void {
-                $query->where('nis', 'like', "%{$search}%")
-                    ->orWhere('nama_siswa', 'like', "%{$search}%")
-                    ->orWhereHas('kelas', fn ($kelasQuery) => $kelasQuery->where('nama_kelas', 'like', "%{$search}%"));
+                $query->where(function ($subQuery) use ($search): void {
+                    $subQuery->where('nis', 'like', "%{$search}%")
+                        ->orWhere('nama_siswa', 'like', "%{$search}%")
+                        ->orWhereHas('kelas', fn ($kelasQuery) => $kelasQuery->where('nama_kelas', 'like', "%{$search}%"));
+                });
             })
             ->orderBy($sort, $direction)
             ->get();
@@ -66,9 +67,6 @@ class SiswaController extends Controller
             'id_rayon.required' => 'Rayon wajib dipilih.',
             'id_rayon.exists' => 'Rayon yang dipilih tidak valid.',
         ]);
-        $data['role'] = 'siswa';
-        $data['password'] = Hash::make($data['nis']);
-
         Siswa::create($data);
 
         return redirect()->route('siswa.index')
@@ -112,6 +110,12 @@ class SiswaController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $siswa = Siswa::findOrFail($id);
+
+        if ($siswa->kunjungan()->exists()) {
+            return redirect()->route('siswa.index')
+                ->withErrors(['error' => 'Data siswa tidak dapat dihapus karena masih memiliki riwayat kunjungan UKS.']);
+        }
+
         $siswa->delete();
 
         return redirect()->route('siswa.index')

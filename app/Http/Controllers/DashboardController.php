@@ -20,11 +20,7 @@ class DashboardController extends Controller
         $salam = $this->salamWaktu();
 
         if ($user->role === 'siswa') {
-            $siswa = Siswa::with(['kelas', 'rayon'])
-                ->where('user_id', $user->id)
-                ->orWhere('nis', $user->username)
-                ->orWhere('nama_siswa', $user->name)
-                ->first();
+            $siswa = Siswa::findForUser($user);
 
             $riwayatKunjungan = $siswa
                 ? Kunjungan::select(['id_kunjungan', 'id_siswa', 'id_petugas', 'tanggal_kunjungan', 'waktu_kunjungan', 'keluhan'])->with(['petugas', 'detailPemeriksaan', 'daftarObat'])
@@ -32,7 +28,7 @@ class DashboardController extends Controller
                     ->latest('tanggal_kunjungan')
                     ->latest('waktu_kunjungan')
                     ->get()
-                : collect();
+                : collect(); // $riwayatKunjungan tetap jadi kumpulan data, jadi isinya collection kosong
 
             $kunjunganTerakhir = $riwayatKunjungan->first();
 

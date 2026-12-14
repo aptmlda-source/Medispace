@@ -17,7 +17,7 @@
         </div>
         <div>
             <label for="username" class="block text-xs font-medium text-brand">Username</label>
-            <input type="text" id="username" name="username" value="{{ old('username', $petugas->username) }}" required class="mt-2 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-3 text-sm outline-none focus:border-brand">
+            <input type="text" id="username" name="username" value="{{ old('username', $petugas->user?->username) }}" required class="mt-2 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-3 text-sm outline-none focus:border-brand">
         </div>
         <div>
             <label for="email" class="block text-xs font-medium text-brand">Email</label>
@@ -30,8 +30,8 @@
         <div>
             <label for="role" class="block text-xs font-medium text-brand">Peran</label>
             <select id="role" name="role" required class="mt-2 w-full rounded-2xl border border-brand/15 bg-brand-bg px-4 py-3 text-sm outline-none focus:border-brand">
-                <option value="petugas" @selected(old('role', $petugas->role) === 'petugas')>Petugas UKS</option>
-                <option value="admin" @selected(old('role', $petugas->role) === 'admin')>Admin</option>
+                <option value="petugas" @selected(old('role', $petugas->user?->role) === 'petugas')>Petugas UKS</option>
+                <option value="admin" @selected(old('role', $petugas->user?->role) === 'admin')>Admin</option>
             </select>
         </div>
         <button type="submit" class="rounded-full bg-brand px-6 py-3 text-sm font-medium text-white">Perbarui Petugas</button>

@@ -7,12 +7,6 @@
         <h1 class="text-3xl font-bold text-brand">Dashboard MEDISPACE</h1>
         <p class="mt-1 text-sm">Selamat datang kembali, <span class="font-medium text-brand">{{ $user->name }}</span>.</p>
     </div>
-
-    @if (in_array($user->role, ['admin', 'petugas'], true))
-        <a href="{{ route('kunjungan.create') }}" class="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white">
-            <i data-lucide="plus" class="h-4 w-4"></i> Catat Kunjungan
-        </a>
-    @endif
 </div>
 
 @if ($user->role === 'siswa')
@@ -54,7 +48,7 @@
         <div class="rounded-3xl bg-white p-6">
             <div class="flex items-center justify-between">
                 <h2 class="text-lg font-bold text-brand">Stok Obat Menipis</h2>
-                <a href="{{ route('obat_masuk.create') }}" class="text-xs font-medium text-brand underline">+ Tambah Obat Masuk</a>
+                <a href="{{ route('obat.index') }}#form-obat-masuk" class="text-xs font-medium text-brand underline">+ Tambah Obat Masuk</a>
             </div>
             <div class="mt-4 space-y-3">
                 @forelse ($obatMenipis as $item)

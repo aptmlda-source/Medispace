@@ -10,7 +10,7 @@
     $faq = [
         ['Siapa yang dapat menggunakan MEDISPACE?', 'Petugas UKS dan admin mengelola layanan; siswa dapat melihat informasi kesehatannya sendiri.'],
         ['Apakah data kesehatan siswa aman?', 'Akses data dibatasi berdasarkan peran. Informasi kesehatan hanya ditampilkan kepada pihak yang berwenang.'],
-        ['Bagaimana mulai menggunakan platform ini?', 'Daftarkan akun dan tunggu verifikasi dari admin sekolah sebelum mengakses ruang kerja.'],
+        ['Bagaimana mulai menggunakan platform ini?', 'Daftarkan akun siswa untuk mengakses ruang siswa, atau masuk dengan akun yang dibuat oleh admin sekolah.'],
     ];
 @endphp
 

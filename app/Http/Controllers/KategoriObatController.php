@@ -54,6 +54,12 @@ class KategoriObatController extends Controller
     public function destroy(string $id): RedirectResponse
     {
         $kategori = KategoriObat::findOrFail($id);
+
+        if ($kategori->obat()->exists()) {
+            return redirect()->route('kategori_obat.index')
+                ->withErrors(['error' => 'Kategori obat tidak dapat dihapus karena masih digunakan oleh data obat.']);
+        }
+
         $kategori->delete();
 
         return redirect()->route('kategori_obat.index')
